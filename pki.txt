@@ -1,0 +1,739 @@
+# ========================================================
+# EXPERIMENT: SECURE A WEBSITE USING OPENSSL
+# ========================================================
+# CHANGE IN EXAM: Replace manirajan.com with given domain
+# CHANGE IN EXAM: Replace rootCA11 with given Root CA name
+# CHANGE IN EXAM: Replace subCA11 with given Sub CA name
+# CHANGE IN EXAM: Replace mani with actual Ubuntu username
+# CHANGE IN EXAM: Replace YOUR_IP with actual Ubuntu IP
+# ========================================================
+
+
+# STEP 1: INSTALL REQUIRED PACKAGES
+
+sudo apt update
+
+sudo apt install openssl apache2 bind9 dnsutils openssh-server vim curl -y
+
+hostname -I
+
+whoami
+
+# NOTE: Write down the IP address and username.
+
+
+
+# STEP 2: CREATE DIRECTORIES
+
+cd ~
+
+# CHANGE IN EXAM: Change pki-manirajan if required
+
+mkdir -p pki-manirajan
+
+cd pki-manirajan
+
+mkdir -p rootca subca web
+
+cd rootca
+
+mkdir -p certs csr private
+
+cd ../subca
+
+mkdir -p certs csr private
+
+cd ../web
+
+mkdir -p certs csr private
+
+cd ../rootca
+
+
+
+# STEP 3: ROOT CA PRIVATE KEY
+
+# CHANGE IN EXAM: Replace rootCA11 with given Root CA name
+
+openssl genrsa -out private/rootCA11.key 2048
+
+ls private/
+
+
+
+# STEP 4: ROOT CA CERTIFICATE
+
+# CHANGE IN EXAM: Change rootCA11 in both places
+# CHANGE IN EXAM: Change validity and key size if specified
+
+openssl req -x509 -new -nodes -key private/rootCA11.key -sha256 -days 3650 -out certs/rootCA11.crt -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
+
+# Enter the following details:
+# Country: IN
+# State: MH
+# Locality: Pune
+# Organization: CDAC
+# Organizational Unit: ACTS
+# Common Name: rootCA11
+# Email: Press Enter
+
+# CHANGE IN EXAM: Enter details according to question
+# Common Name should match the given Root CA name
+
+ls certs/
+
+
+
+# STEP 5: SUB CA PRIVATE KEY
+
+cd ../subca
+
+# CHANGE IN EXAM: Replace subCA11 with given Sub CA name
+
+openssl genrsa -out private/subCA11.key 2048
+
+ls private/
+
+
+
+# STEP 6: SUB CA CSR
+
+# CHANGE IN EXAM: Replace subCA11 in both places
+
+openssl req -new -key private/subCA11.key -out csr/subCA11.csr
+
+# Country: IN
+# State: MH
+# Locality: Pune
+# Organization: CDAC
+# Organizational Unit: ACTS
+# Common Name: subCA11
+# Email: Press Enter
+# Challenge Password: Press Enter
+# Optional Company Name: Press Enter
+
+# CHANGE IN EXAM: Common Name and other details
+# according to the question.
+
+
+
+# STEP 7: SUB CA EXTENSION FILE
+
+vim subca_ext.cnf
+
+# Press i and paste the following four lines:
+
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 8: SIGN SUB CA USING ROOT CA
+
+# CHANGE IN EXAM:
+# Replace rootCA11 with given Root CA name
+# Replace subCA11 with given Sub CA name
+
+openssl x509 -req -in csr/subCA11.csr -CA ../rootca/certs/rootCA11.crt -CAkey ../rootca/private/rootCA11.key -CAcreateserial -out certs/subCA11.crt -days 1825 -sha256 -extfile subca_ext.cnf
+
+ls certs/
+
+
+
+# STEP 9: WEBSITE PRIVATE KEY
+
+cd ../web
+
+# CHANGE IN EXAM: Replace manirajan with website
+# certificate filename, if required.
+
+openssl genrsa -out private/manirajan.key 2048
+
+ls private/
+
+
+
+# STEP 10: WEBSITE CSR
+
+# CHANGE IN EXAM: Replace manirajan in both filenames
+
+openssl req -new -key private/manirajan.key -out csr/manirajan.csr
+
+# Country: IN
+# State: MH
+# Locality: Pune
+# Organization: CDAC
+# Organizational Unit: ACTS
+# Common Name: www.manirajan.com
+# Email: Press Enter
+# Challenge Password: Press Enter
+# Optional Company Name: Press Enter
+
+# CHANGE IN EXAM: Common Name must be the website
+# given in the question.
+# Example: www.exam.com
+
+
+
+# STEP 11: WEBSITE EXTENSION FILE
+
+vim server_ext.cnf
+
+# Press i and paste the following:
+# CHANGE IN EXAM: Change DNS.1 and DNS.2
+# according to the website given in question.
+
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+subjectAltName=@alt_names
+
+[alt_names]
+DNS.1=www.manirajan.com
+DNS.2=manirajan.com
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 12: SIGN WEBSITE CERTIFICATE USING SUB CA
+
+# CHANGE IN EXAM:
+# Replace manirajan with website certificate filename
+# Replace subCA11 with given Sub CA name
+
+openssl x509 -req -in csr/manirajan.csr -CA ../subca/certs/subCA11.crt -CAkey ../subca/private/subCA11.key -CAcreateserial -out certs/manirajan.crt -days 365 -sha256 -extfile server_ext.cnf
+
+ls certs/
+
+
+
+# STEP 13: CREATE FULLCHAIN CERTIFICATE
+
+# CHANGE IN EXAM:
+# Replace manirajan with website certificate filename
+# Replace subCA11 with given Sub CA name
+
+cat certs/manirajan.crt ../subca/certs/subCA11.crt > certs/fullchain.crt
+
+ls certs/
+
+
+
+# STEP 14: VERIFY CERTIFICATE
+
+# CHANGE IN EXAM:
+# Replace rootCA11 with given Root CA name
+# Replace subCA11 with given Sub CA name
+# Replace manirajan with website certificate filename
+
+openssl verify -CAfile ../rootca/certs/rootCA11.crt -untrusted ../subca/certs/subCA11.crt certs/manirajan.crt
+
+# Expected Output:
+# certs/manirajan.crt: OK
+
+
+
+# ========================================================
+# PART 2: DNS CONFIGURATION USING BIND9
+# ========================================================
+
+
+# STEP 15: CHECK IP ADDRESS
+
+hostname -I
+
+# CHANGE IN EXAM:
+# Note your actual Ubuntu IP address.
+# Replace YOUR_IP wherever mentioned below.
+
+
+
+# STEP 16: CREATE DNS FORWARD ZONE
+
+cd /etc/bind
+
+# CHANGE IN EXAM: Replace manirajan with given name
+
+sudo cp db.local db.manirajan.local
+
+
+
+# STEP 17: CONFIGURE NAMED.CONF.LOCAL
+
+sudo vim named.conf.local
+
+# Press G to go to the end of the file
+# Press o to insert a new line
+# Paste the following configuration:
+
+# CHANGE IN EXAM:
+# Replace manirajan.com with given domain
+# Replace db.manirajan.local with your zone filename
+
+zone "manirajan.com" {
+    type master;
+    file "/etc/bind/db.manirajan.local";
+};
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 18: CONFIGURE FORWARD ZONE FILE
+
+# CHANGE IN EXAM: Change the zone filename
+
+sudo vim db.manirajan.local
+
+# Press Esc
+# Type ggdG to delete all existing content
+# Press i and paste the following:
+
+# CHANGE IN EXAM:
+# Replace all manirajan.com with given domain
+# Replace all THREE YOUR_IP entries with Ubuntu IP
+# Retain the dots at the end of domain names
+
+$TTL 604800
+@    IN    SOA    manirajan.com. root.manirajan.com. (
+                  2
+                  604800
+                  86400
+                  2419200
+                  604800 )
+
+@    IN    NS     ns.manirajan.com.
+@    IN    A      YOUR_IP
+ns   IN    A      YOUR_IP
+www  IN    A      YOUR_IP
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 19: CONFIGURE DNS OPTIONS
+
+sudo vim named.conf.options
+
+# Press Esc
+# Type ggdG to delete existing content
+# Press i and paste the following:
+
+options {
+    directory "/var/cache/bind";
+
+    dnssec-validation auto;
+
+    listen-on { any; };
+
+    listen-on-v6 { any; };
+
+    recursion no;
+};
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 20: VERIFY DNS CONFIGURATION
+
+sudo named-checkconf
+
+# No output means configuration is correct.
+
+# CHANGE IN EXAM:
+# Replace domain and zone filename
+
+sudo named-checkzone manirajan.com /etc/bind/db.manirajan.local
+
+# Expected Output:
+# zone manirajan.com/IN: loaded serial 2
+# OK
+
+
+
+# STEP 21: RESTART BIND9
+
+sudo systemctl restart bind9
+
+sudo systemctl status bind9
+
+# Expected: active (running)
+# Press q to exit.
+
+# If bind9 service name is not available, use:
+# sudo systemctl restart named
+# sudo systemctl status named
+
+
+
+# STEP 22: VERIFY DNS
+
+# CHANGE IN EXAM:
+# Replace www.manirajan.com with given website
+# Replace YOUR_IP with actual Ubuntu IP address
+
+nslookup www.manirajan.com YOUR_IP
+
+# Expected:
+# Name: www.manirajan.com
+# Address: YOUR_IP
+
+
+
+# ========================================================
+# PART 3: APACHE HTTPS CONFIGURATION
+# ========================================================
+
+
+# STEP 23: COPY CERTIFICATES
+
+cd ~
+
+# CHANGE IN EXAM:
+# Replace pki-manirajan if you changed directory name
+# Replace certs-manirajan if required
+# Replace rootCA11 with given Root CA name
+# Replace subCA11 with given Sub CA name
+# Replace manirajan.key with website key filename
+
+mkdir -p ~/certs-manirajan
+
+cp ~/pki-manirajan/rootca/certs/rootCA11.crt ~/certs-manirajan/
+
+cp ~/pki-manirajan/subca/certs/subCA11.crt ~/certs-manirajan/
+
+cp ~/pki-manirajan/web/certs/fullchain.crt ~/certs-manirajan/
+
+cp ~/pki-manirajan/web/private/manirajan.key ~/certs-manirajan/
+
+chmod 600 ~/certs-manirajan/manirajan.key
+
+ls ~/certs-manirajan/
+
+# Expected files:
+# rootCA11.crt
+# subCA11.crt
+# fullchain.crt
+# manirajan.key
+
+
+
+# STEP 24: CREATE HTML WEBSITE
+
+# CHANGE IN EXAM: Replace manirajan with given website name
+
+sudo mkdir -p /var/www/manirajan
+
+sudo vim /var/www/manirajan/index.html
+
+# Press i and paste the following HTML code:
+# CHANGE IN EXAM: Modify website name and content
+# according to the question.
+
+<html>
+<head>
+<title>Manirajan Website</title>
+</head>
+<body>
+<h1>Welcome to www.manirajan.com</h1>
+<h2>Website secured using OpenSSL</h2>
+<p>CDAC ACTS Pune - PGCP ITISS</p>
+</body>
+</html>
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 25: CREATE SSL VIRTUAL HOST
+
+cd /etc/apache2/sites-available
+
+# CHANGE IN EXAM: Change configuration filename if required
+
+sudo vim manirajan-ssl.conf
+
+# Press i and paste the following:
+#
+# CHANGE IN EXAM:
+# ServerName: Given website name
+# ServerAlias: Given domain name
+# DocumentRoot: Website directory created in Step 24
+# Replace mani with actual Ubuntu username
+# Replace certs-manirajan if directory name changed
+# Replace manirajan.key with actual website key filename
+
+<VirtualHost *:443>
+
+    ServerName www.manirajan.com
+    ServerAlias manirajan.com
+
+    DocumentRoot /var/www/manirajan
+
+    SSLEngine on
+
+    SSLCertificateFile /home/mani/certs-manirajan/fullchain.crt
+
+    SSLCertificateKeyFile /home/mani/certs-manirajan/manirajan.key
+
+</VirtualHost>
+
+# Press Esc -> :wq -> Enter
+
+
+
+# STEP 26: ENABLE SSL AND WEBSITE
+
+sudo a2enmod ssl
+
+sudo a2enmod socache_shmcb
+
+# CHANGE IN EXAM:
+# Use the configuration filename created in Step 25
+
+sudo a2ensite manirajan-ssl
+
+
+
+# STEP 27: CHECK APACHE CONFIGURATION
+
+sudo apache2ctl configtest
+
+# Expected Output:
+# Syntax OK
+
+
+
+# STEP 28: RESTART APACHE
+
+sudo systemctl restart apache2
+
+sudo systemctl status apache2
+
+# Expected Output:
+# active (running)
+# Press q to exit.
+
+
+
+# STEP 29: CHECK HTTPS PORT
+
+sudo ss -tlnp | grep :443
+
+# Expected: Apache listening on port 443
+
+
+
+# STEP 30: VERIFY HTTPS USING CURL
+
+# CHANGE IN EXAM:
+# Replace certs-manirajan if directory name changed
+# Replace rootCA11 with given Root CA name
+# Replace BOTH www.manirajan.com with given website
+# Replace YOUR_IP with actual Ubuntu IP
+
+curl --cacert ~/certs-manirajan/rootCA11.crt --resolve www.manirajan.com:443:YOUR_IP https://www.manirajan.com
+
+# Expected Output:
+# Website HTML content
+# No SSL certificate errors.
+
+
+
+# ========================================================
+# PART 4: WINDOWS BASE MACHINE
+# ========================================================
+
+
+# STEP 31: ENABLE SSH IN UBUNTU
+
+sudo systemctl enable --now ssh
+
+sudo systemctl status ssh
+
+# Expected: active (running)
+# Press q to exit.
+
+
+
+# STEP 32: OPEN WINSCP IN WINDOWS
+
+# Open WinSCP application.
+
+# File Protocol: SFTP
+# Host Name: YOUR_IP
+# Port: 22
+# Username: mani
+# Password: Ubuntu password
+
+# CHANGE IN EXAM:
+# Enter actual Ubuntu IP address
+# Enter actual Ubuntu username
+# Enter actual Ubuntu password
+
+# Click Login.
+
+# Open the following directory in WinSCP:
+
+# /home/mani/certs-manirajan/
+
+# CHANGE IN EXAM:
+# Replace mani with actual username
+# Replace certs-manirajan if directory name changed
+
+# Copy the following TWO certificates to Windows:
+
+# rootCA11.crt
+# subCA11.crt
+
+# CHANGE IN EXAM:
+# Select the actual Root CA and Sub CA certificates.
+
+# DO NOT copy any private key.
+
+
+
+# STEP 33: IMPORT ROOT CA CERTIFICATE IN WINDOWS
+
+# Press Windows + R
+
+# Type:
+
+certmgr.msc
+
+# Press Enter.
+
+# Trusted Root Certification Authorities
+# Expand the folder
+# Right-click Certificates
+# All Tasks -> Import
+# Next -> Browse
+# Select rootCA11.crt
+# Next
+# Select Trusted Root Certification Authorities
+# Next -> Finish
+# Confirm the security warning only if it is your lab CA.
+
+# CHANGE IN EXAM:
+# Select actual Root CA certificate filename.
+
+
+
+# STEP 34: IMPORT SUB CA CERTIFICATE IN WINDOWS
+
+# In certmgr.msc:
+
+# Intermediate Certification Authorities
+# Expand the folder
+# Right-click Certificates
+# All Tasks -> Import
+# Next -> Browse
+# Select subCA11.crt
+# Next
+# Select Intermediate Certification Authorities
+# Next -> Finish
+
+# CHANGE IN EXAM:
+# Select actual Sub CA certificate filename.
+
+
+
+# STEP 35: CONFIGURE WINDOWS HOSTS FILE
+
+# Open Notepad as Administrator.
+
+# File -> Open
+
+# Open the following file:
+
+# C:\Windows\System32\drivers\etc\hosts
+
+# Select All Files instead of Text Documents.
+
+# Add the following two lines at the bottom:
+
+# CHANGE IN EXAM:
+# Replace YOUR_IP with actual Ubuntu IP
+# Replace www.manirajan.com with given website
+# Replace manirajan.com with given domain
+
+YOUR_IP    www.manirajan.com
+YOUR_IP    manirajan.com
+
+# Save the file using Ctrl + S.
+
+
+
+# STEP 36: VERIFY IN WINDOWS CMD
+
+# Open Command Prompt in Windows.
+# Do not execute these commands in Ubuntu.
+
+ipconfig /flushdns
+
+# CHANGE IN EXAM: Replace website name
+
+ping www.manirajan.com
+
+# CHANGE IN EXAM:
+# Replace website name and IP address
+
+nslookup www.manirajan.com YOUR_IP
+
+# Expected: Website resolves to Ubuntu IP address.
+
+
+
+# STEP 37: OPEN WEBSITE IN CHROME OR EDGE
+
+# Open Chrome or Microsoft Edge.
+
+# CHANGE IN EXAM: Enter the given website using HTTPS.
+
+https://www.manirajan.com
+
+# Expected Final Output:
+
+# Welcome to www.manirajan.com
+# Website secured using OpenSSL
+# CDAC ACTS Pune - PGCP ITISS
+
+# Click the site information icon near the address bar.
+
+# Expected:
+# Connection is secure
+# Certificate is valid
+
+
+
+# ========================================================
+# OPTIONAL: VERIFY CERTIFICATE DETAILS
+# ========================================================
+
+# Execute in Ubuntu.
+
+# CHANGE IN EXAM:
+# Replace directory name and certificate filename.
+
+openssl x509 -in ~/pki-manirajan/web/certs/manirajan.crt -noout -subject -issuer -dates
+
+# Check website certificate SAN
+
+openssl x509 -in ~/pki-manirajan/web/certs/manirajan.crt -noout -ext subjectAltName
+
+# Expected Certificate Chain:
+# Root CA -> Sub CA -> Website Certificate
+
+
+
+# ========================================================
+# EXPERIMENT COMPLETED SUCCESSFULLY
+# ========================================================
