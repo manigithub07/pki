@@ -1,0 +1,170 @@
+# =====================================================
+# PKI ASSIGNMENT 3 - HASHING AND DIGITAL SIGNATURE
+# =====================================================
+
+mkdir -p ~/assignment3
+cd ~/assignment3
+
+# CHANGE IN EXAM:
+# Change filenames, messages and passwords if specified.
+
+
+# =====================================================
+# Q1: MD5 HASH AND VERIFICATION
+# =====================================================
+
+echo "Welcome to C-DAC" > message.txt
+
+md5sum message.txt > md5hash.txt
+
+cat md5hash.txt
+
+md5sum -c md5hash.txt
+
+# Output: message.txt: OK
+
+
+# =====================================================
+# Q2: SHA-256 HASH AND VERIFICATION
+# =====================================================
+
+sha256sum message.txt > sha256hash.txt
+
+cat sha256hash.txt
+
+sha256sum -c sha256hash.txt
+
+# Output: message.txt: OK
+
+
+# =====================================================
+# Q3: MODIFY MESSAGE AND VERIFY ORIGINAL HASH
+# =====================================================
+
+echo "We are in PG-DITISS" >> message.txt
+
+cat message.txt
+
+sha256sum message.txt > newhash.txt
+
+cat newhash.txt
+
+sha256sum -c sha256hash.txt
+
+# Output: message.txt: FAILED
+# Reason: Original message has been modified.
+
+
+# =====================================================
+# Q4: MODIFY HASH FILE AND VERIFY
+# =====================================================
+
+echo "We are testing hashing" > testing.txt
+
+sha256sum testing.txt > hash.txt
+
+cat hash.txt
+
+vim hash.txt
+
+# Manually change any one character in the hash.
+# Do not change the filename.
+# Press Esc -> :wq -> Enter.
+
+sha256sum -c hash.txt
+
+# Output: testing.txt: FAILED
+# Reason: Stored hash does not match actual hash.
+
+
+# =====================================================
+# Q5: DIGITAL SIGNATURE AND VERIFICATION
+# =====================================================
+
+echo "Pay Rs 10,000 to person A" > payment.txt
+
+# Generate private and public keys.
+
+openssl genrsa -out private.pem 2048
+
+openssl rsa -in private.pem -pubout -out public.pem
+
+# Sign using private key.
+
+openssl dgst -sha256 -sign private.pem -out payment.sig payment.txt
+
+# Verify using public key.
+
+openssl dgst -sha256 -verify public.pem -signature payment.sig payment.txt
+
+# Output: Verified OK
+
+
+# =====================================================
+# Q6: HASH AND ENCRYPT USING SYMMETRIC KEY
+# =====================================================
+
+echo "10 Books" > order.txt
+
+# Calculate hash.
+
+openssl dgst -sha256 -binary -out order.hash order.txt
+
+# Encrypt hash using AES.
+
+openssl enc -aes-256-cbc -salt -pbkdf2 -in order.hash -out order.enc
+
+# Enter password: cdac123
+
+# Decrypt hash.
+
+openssl enc -aes-256-cbc -d -pbkdf2 -in order.enc -out order_dec.hash
+
+# Enter SAME password: cdac123
+
+# Calculate fresh hash.
+
+openssl dgst -sha256 -binary -out order_new.hash order.txt
+
+# Compare both hashes.
+
+cmp order_dec.hash order_new.hash
+
+# No output means hashes are identical.
+
+# Is it a digital signature? NO.
+# Reason: Both parties use the same secret key.
+
+
+# =====================================================
+# Q7: HASH AND SIGN USING SENDER PRIVATE KEY
+# =====================================================
+
+echo "Testing 1-2-3" > testing.txt
+
+# Reuse private and public keys generated in Q5.
+
+# Calculate hash.
+
+openssl dgst -sha256 -binary -out testing.hash testing.txt
+
+# Sign hash using sender's private key.
+
+openssl pkeyutl -sign -inkey private.pem -in testing.hash -out testing.sig -pkeyopt digest:sha256
+
+# Calculate fresh hash.
+
+openssl dgst -sha256 -binary -out testing_new.hash testing.txt
+
+# Verify using sender's public key.
+
+openssl pkeyutl -verify -pubin -inkey public.pem -in testing_new.hash -sigfile testing.sig -pkeyopt digest:sha256
+
+# Output: Signature Verified Successfully
+
+# Is it a digital signature? YES.
+# Because a proper RSA signing operation is used.
+
+# =====================================================
+# ASSIGNMENT 3 COMPLETED
+# =====================================================
