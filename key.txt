@@ -1,0 +1,571 @@
+# ========================================================
+# PKI ASSIGNMENT 1 - SYMMETRIC KEY ENCRYPTION
+# ========================================================
+# Platform: VMware Ubuntu
+# Tools: OpenSSL and CrypTool
+# Filename: demo.txt
+# Sample Password: cdac123
+# ========================================================
+
+# CHANGE IN EXAM:
+# Replace demo.txt if another filename is given.
+# Change the message according to the question.
+# Change the password if specified.
+# Use the SAME password for encryption and decryption.
+
+
+# ========================================================
+# STEP 1: INSTALL REQUIRED PACKAGES
+# ========================================================
+
+sudo apt update
+
+sudo apt install openssl vim xxd -y
+
+openssl version
+
+
+# ========================================================
+# STEP 2: CREATE DIRECTORY AND TEXT FILE
+# ========================================================
+
+cd ~
+
+mkdir -p assignment1
+
+cd assignment1
+
+vim demo.txt
+
+# Press i and enter the following message:
+
+Welcome to C-DAC
+
+# CHANGE IN EXAM: Enter the message given in the question.
+
+# Press Esc -> :wq -> Enter.
+
+cat demo.txt
+
+ls -l
+
+
+# ========================================================
+# QUESTION 1: ENCRYPT AND DECRYPT USING TRIPLE DES
+# ========================================================
+
+
+# PART A: TRIPLE DES ENCRYPTION USING OPENSSL
+
+openssl enc -des3 -salt -pbkdf2 -in demo.txt -out des3_encrypted.txt
+
+# Enter encryption password: cdac123
+# Verify password: cdac123
+
+# Password will not be visible while typing.
+
+# CHANGE IN EXAM:
+# Change input and output filenames if specified.
+# Enter password according to question.
+
+
+# VIEW ENCRYPTED FILE
+
+xxd des3_encrypted.txt
+
+
+# PART B: TRIPLE DES DECRYPTION
+
+openssl enc -des3 -d -pbkdf2 -in des3_encrypted.txt -out des3_decrypted.txt
+
+# Enter the SAME password: cdac123
+
+
+# VERIFY DECRYPTED FILE
+
+cat des3_decrypted.txt
+
+# Expected Output:
+# Welcome to C-DAC
+
+
+# COMPARE ORIGINAL AND DECRYPTED FILE
+
+diff demo.txt des3_decrypted.txt
+
+# No output means both files are identical.
+
+
+# ========================================================
+# PART C: TRIPLE DES USING CRYPTOOL
+# ========================================================
+
+# Open CrypTool 1 in Windows.
+
+# File -> New
+
+# Type:
+
+# Welcome to C-DAC
+
+# File -> Save As -> demo.txt
+
+# CHANGE IN EXAM: Change filename and message if given.
+
+# Go to:
+# Encrypt/Decrypt
+# -> Symmetric (modern)
+# -> Triple DES (CBC)
+
+# Select Encrypt.
+
+# Enter a 192-bit hexadecimal key.
+
+# Example key (48 hexadecimal characters):
+
+# 0123456789ABCDEFFEDCBA98765432100011223344556677
+
+# If IV is requested, enter:
+
+# 1234567890ABCDEF
+
+# Click Encrypt.
+
+# Encrypted content will appear.
+
+# File -> Save As -> des3_encrypted.hex
+
+
+# DECRYPTION USING CRYPTOOL
+
+# Select the encrypted document.
+
+# Encrypt/Decrypt
+# -> Symmetric (modern)
+# -> Triple DES (CBC)
+
+# Select Decrypt.
+
+# Enter the SAME key used during encryption.
+
+# Enter the SAME IV if requested.
+
+# Click Decrypt.
+
+# Expected Output:
+# Welcome to C-DAC
+
+# Save as des3_decrypted.txt.
+
+
+# ========================================================
+# QUESTION 2: ENCRYPT AND DECRYPT USING AES
+# ========================================================
+
+
+# PART A: AES-128 ENCRYPTION
+
+openssl enc -aes-128-cbc -salt -pbkdf2 -in demo.txt -out aes128_encrypted.txt
+
+# Enter password: cdac123
+# Verify password: cdac123
+
+# VIEW ENCRYPTED CONTENT
+
+xxd aes128_encrypted.txt
+
+
+# AES-128 DECRYPTION
+
+openssl enc -aes-128-cbc -d -pbkdf2 -in aes128_encrypted.txt -out aes128_decrypted.txt
+
+# Enter SAME password.
+
+cat aes128_decrypted.txt
+
+diff demo.txt aes128_decrypted.txt
+
+
+# ========================================================
+# PART B: AES-192 ENCRYPTION
+# ========================================================
+
+openssl enc -aes-192-cbc -salt -pbkdf2 -in demo.txt -out aes192_encrypted.txt
+
+# Enter password: cdac123
+
+xxd aes192_encrypted.txt
+
+
+# AES-192 DECRYPTION
+
+openssl enc -aes-192-cbc -d -pbkdf2 -in aes192_encrypted.txt -out aes192_decrypted.txt
+
+# Enter SAME password.
+
+cat aes192_decrypted.txt
+
+diff demo.txt aes192_decrypted.txt
+
+
+# ========================================================
+# PART C: AES-256 ENCRYPTION
+# ========================================================
+
+openssl enc -aes-256-cbc -salt -pbkdf2 -in demo.txt -out aes256_encrypted.txt
+
+# Enter password: cdac123
+
+xxd aes256_encrypted.txt
+
+
+# AES-256 DECRYPTION
+
+openssl enc -aes-256-cbc -d -pbkdf2 -in aes256_encrypted.txt -out aes256_decrypted.txt
+
+# Enter SAME password.
+
+cat aes256_decrypted.txt
+
+diff demo.txt aes256_decrypted.txt
+
+# Expected Output:
+# Welcome to C-DAC
+
+# CHANGE IN EXAM:
+# If AES-128 is asked, use -aes-128-cbc.
+# If AES-192 is asked, use -aes-192-cbc.
+# If AES-256 is asked, use -aes-256-cbc.
+
+
+# ========================================================
+# PART D: AES USING CRYPTOOL
+# ========================================================
+
+# Open CrypTool 1.
+
+# File -> Open -> demo.txt
+
+# Go to:
+# Encrypt/Decrypt
+# -> Symmetric (modern)
+# -> AES (CBC)
+
+# Select Encrypt.
+
+# Select key size: 128 bits.
+
+# Enter hexadecimal key:
+
+# 00112233445566778899AABBCCDDEEFF
+
+# If IV is requested, enter:
+
+# 11223344556677889900AABBCCDDEEFF
+
+# Click Encrypt.
+
+# Encrypted content will appear.
+
+# File -> Save As -> aes_encrypted.hex
+
+
+# AES DECRYPTION USING CRYPTOOL
+
+# Select encrypted document.
+
+# Encrypt/Decrypt
+# -> Symmetric (modern)
+# -> AES (CBC)
+
+# Select Decrypt.
+
+# Select same key size: 128 bits.
+
+# Enter SAME hexadecimal key.
+
+# Enter SAME IV if requested.
+
+# Click Decrypt.
+
+# Expected Output:
+# Welcome to C-DAC
+
+# Save as aes_decrypted.txt.
+
+# CHANGE IN EXAM:
+# AES-128 requires 32 hexadecimal characters.
+# AES-192 requires 48 hexadecimal characters.
+# AES-256 requires 64 hexadecimal characters.
+
+# Example AES-128 Key:
+# 00112233445566778899AABBCCDDEEFF
+
+# Example AES-192 Key:
+# 00112233445566778899AABBCCDDEEFF0011223344556677
+
+# Example AES-256 Key:
+# 00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF
+
+
+# ========================================================
+# QUESTION 3: OTHER SYMMETRIC KEY ALGORITHMS IN OPENSSL
+# ========================================================
+
+
+# LIST SUPPORTED ENCRYPTION ALGORITHMS
+
+openssl enc -list
+
+openssl list -cipher-algorithms
+
+
+# LIST AVAILABLE PROVIDERS
+
+openssl list -providers
+
+
+# LIST ALGORITHMS INCLUDING LEGACY PROVIDER
+
+openssl list -cipher-algorithms -provider default -provider legacy
+
+
+# ========================================================
+# ALGORITHM 1: DES
+# ========================================================
+
+# DES ENCRYPTION
+
+openssl enc -des-cbc -provider default -provider legacy -salt -pbkdf2 -in demo.txt -out des_encrypted.txt
+
+# Enter password: cdac123
+
+xxd des_encrypted.txt
+
+
+# DES DECRYPTION
+
+openssl enc -des-cbc -provider default -provider legacy -d -pbkdf2 -in des_encrypted.txt -out des_decrypted.txt
+
+# Enter SAME password.
+
+cat des_decrypted.txt
+
+diff demo.txt des_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 2: BLOWFISH
+# ========================================================
+
+# BLOWFISH ENCRYPTION
+
+openssl enc -bf-cbc -provider default -provider legacy -salt -pbkdf2 -in demo.txt -out blowfish_encrypted.txt
+
+xxd blowfish_encrypted.txt
+
+
+# BLOWFISH DECRYPTION
+
+openssl enc -bf-cbc -provider default -provider legacy -d -pbkdf2 -in blowfish_encrypted.txt -out blowfish_decrypted.txt
+
+cat blowfish_decrypted.txt
+
+diff demo.txt blowfish_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 3: RC4
+# ========================================================
+
+# RC4 ENCRYPTION
+
+openssl enc -rc4 -provider default -provider legacy -salt -pbkdf2 -in demo.txt -out rc4_encrypted.txt
+
+xxd rc4_encrypted.txt
+
+
+# RC4 DECRYPTION
+
+openssl enc -rc4 -provider default -provider legacy -d -pbkdf2 -in rc4_encrypted.txt -out rc4_decrypted.txt
+
+cat rc4_decrypted.txt
+
+diff demo.txt rc4_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 4: RC2
+# ========================================================
+
+# RC2 ENCRYPTION
+
+openssl enc -rc2-cbc -provider default -provider legacy -salt -pbkdf2 -in demo.txt -out rc2_encrypted.txt
+
+xxd rc2_encrypted.txt
+
+
+# RC2 DECRYPTION
+
+openssl enc -rc2-cbc -provider default -provider legacy -d -pbkdf2 -in rc2_encrypted.txt -out rc2_decrypted.txt
+
+cat rc2_decrypted.txt
+
+diff demo.txt rc2_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 5: CAST5
+# ========================================================
+
+# CAST5 ENCRYPTION
+
+openssl enc -cast5-cbc -provider default -provider legacy -salt -pbkdf2 -in demo.txt -out cast5_encrypted.txt
+
+xxd cast5_encrypted.txt
+
+
+# CAST5 DECRYPTION
+
+openssl enc -cast5-cbc -provider default -provider legacy -d -pbkdf2 -in cast5_encrypted.txt -out cast5_decrypted.txt
+
+cat cast5_decrypted.txt
+
+diff demo.txt cast5_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 6: CAMELLIA
+# ========================================================
+
+# CAMELLIA ENCRYPTION
+
+openssl enc -camellia-256-cbc -salt -pbkdf2 -in demo.txt -out camellia_encrypted.txt
+
+xxd camellia_encrypted.txt
+
+
+# CAMELLIA DECRYPTION
+
+openssl enc -camellia-256-cbc -d -pbkdf2 -in camellia_encrypted.txt -out camellia_decrypted.txt
+
+cat camellia_decrypted.txt
+
+diff demo.txt camellia_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 7: CHACHA20
+# ========================================================
+
+# CHACHA20 ENCRYPTION
+
+openssl enc -chacha20 -salt -pbkdf2 -in demo.txt -out chacha20_encrypted.txt
+
+xxd chacha20_encrypted.txt
+
+
+# CHACHA20 DECRYPTION
+
+openssl enc -chacha20 -d -pbkdf2 -in chacha20_encrypted.txt -out chacha20_decrypted.txt
+
+cat chacha20_decrypted.txt
+
+diff demo.txt chacha20_decrypted.txt
+
+
+# ========================================================
+# ALGORITHM 8: SM4
+# ========================================================
+
+# SM4 ENCRYPTION
+
+openssl enc -sm4-cbc -salt -pbkdf2 -in demo.txt -out sm4_encrypted.txt
+
+xxd sm4_encrypted.txt
+
+
+# SM4 DECRYPTION
+
+openssl enc -sm4-cbc -d -pbkdf2 -in sm4_encrypted.txt -out sm4_decrypted.txt
+
+cat sm4_decrypted.txt
+
+diff demo.txt sm4_decrypted.txt
+
+
+# ========================================================
+# IMPORTANT: LEGACY PROVIDER
+# ========================================================
+
+# DES, RC4, RC2, Blowfish and CAST5 require
+# legacy provider support in OpenSSL 3.
+
+# If an algorithm is unavailable, check:
+
+openssl enc -list -provider default -provider legacy
+
+# Algorithm availability depends on OpenSSL version.
+
+
+# ========================================================
+# OPTIONAL: ENCRYPTION WITH READABLE BASE64 OUTPUT
+# ========================================================
+
+# If examiner wants readable encrypted content,
+# use -a for Base64 encoding.
+
+openssl enc -aes-256-cbc -salt -pbkdf2 -a -in demo.txt -out base64_encrypted.txt
+
+cat base64_encrypted.txt
+
+
+# DECRYPTION
+
+openssl enc -aes-256-cbc -d -pbkdf2 -a -in base64_encrypted.txt -out base64_decrypted.txt
+
+cat base64_decrypted.txt
+
+diff demo.txt base64_decrypted.txt
+
+
+# ========================================================
+# FINAL VERIFICATION
+# ========================================================
+
+cd ~/assignment1
+
+ls -l
+
+cat demo.txt
+
+cat des3_decrypted.txt
+
+cat aes128_decrypted.txt
+
+cat aes192_decrypted.txt
+
+cat aes256_decrypted.txt
+
+cat des_decrypted.txt
+
+cat blowfish_decrypted.txt
+
+cat rc4_decrypted.txt
+
+cat rc2_decrypted.txt
+
+cat cast5_decrypted.txt
+
+cat camellia_decrypted.txt
+
+cat chacha20_decrypted.txt
+
+cat sm4_decrypted.txt
+
+# All decrypted files should contain the original message.
+
+
+# ========================================================
+# ASSIGNMENT 1 - QUESTIONS 1, 2 AND 3 COMPLETED
+# ========================================================
