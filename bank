@@ -1,0 +1,645 @@
+# ========================================================
+# PKI ASSIGNMENT 2 - ASYMMETRIC KEY ENCRYPTION
+# ========================================================
+# Platform: VMware Ubuntu
+# Tool: OpenSSL
+# Algorithm: RSA
+# Key Size: 2048 bits
+# Participants: Bank and 3 Customers
+# ========================================================
+
+# CHANGE IN EXAM:
+# Change Bank and Customer names if specified.
+# Change RSA key size if specified.
+# Change messages according to question.
+# Change filenames if required.
+
+
+# ========================================================
+# STEP 1: INSTALL REQUIRED PACKAGES
+# ========================================================
+
+sudo apt update
+
+sudo apt install openssl vim xxd -y
+
+openssl version
+
+
+# ========================================================
+# STEP 2: CREATE DIRECTORIES
+# ========================================================
+
+cd ~
+
+mkdir -p assignment2
+
+cd assignment2
+
+mkdir -p bank customer1 customer2 customer3
+
+ls -l
+
+# CHANGE IN EXAM:
+# Change directory names according to question.
+# If more customers are given, create additional folders.
+
+
+# ========================================================
+# STEP 3: GENERATE BANK PRIVATE AND PUBLIC KEY
+# ========================================================
+
+# CHANGE IN EXAM:
+# Replace bank with given participant name.
+# Replace 2048 if different RSA key size is specified.
+
+
+# GENERATE BANK PRIVATE KEY
+
+openssl genrsa -out bank/bank_private.pem 2048
+
+
+# GENERATE BANK PUBLIC KEY
+
+openssl rsa -in bank/bank_private.pem -pubout -out bank/bank_public.pem
+
+
+# VERIFY GENERATED KEYS
+
+ls -l bank/
+
+cat bank/bank_public.pem
+
+# Expected files:
+# bank_private.pem
+# bank_public.pem
+
+
+# ========================================================
+# STEP 4: GENERATE CUSTOMER 1 PRIVATE AND PUBLIC KEY
+# ========================================================
+
+# CHANGE IN EXAM:
+# Replace customer1 with given customer name.
+
+
+# GENERATE PRIVATE KEY
+
+openssl genrsa -out customer1/customer1_private.pem 2048
+
+
+# GENERATE PUBLIC KEY
+
+openssl rsa -in customer1/customer1_private.pem -pubout -out customer1/customer1_public.pem
+
+
+# VERIFY KEYS
+
+ls -l customer1/
+
+
+# ========================================================
+# STEP 5: GENERATE CUSTOMER 2 PRIVATE AND PUBLIC KEY
+# ========================================================
+
+# CHANGE IN EXAM:
+# Replace customer2 with given customer name.
+
+
+# GENERATE PRIVATE KEY
+
+openssl genrsa -out customer2/customer2_private.pem 2048
+
+
+# GENERATE PUBLIC KEY
+
+openssl rsa -in customer2/customer2_private.pem -pubout -out customer2/customer2_public.pem
+
+
+# VERIFY KEYS
+
+ls -l customer2/
+
+
+# ========================================================
+# STEP 6: GENERATE CUSTOMER 3 PRIVATE AND PUBLIC KEY
+# ========================================================
+
+# CHANGE IN EXAM:
+# Replace customer3 with given customer name.
+
+
+# GENERATE PRIVATE KEY
+
+openssl genrsa -out customer3/customer3_private.pem 2048
+
+
+# GENERATE PUBLIC KEY
+
+openssl rsa -in customer3/customer3_private.pem -pubout -out customer3/customer3_public.pem
+
+
+# VERIFY KEYS
+
+ls -l customer3/
+
+
+# ========================================================
+# STEP 7: PROTECT PRIVATE KEYS
+# ========================================================
+
+chmod 600 bank/bank_private.pem
+
+chmod 600 customer1/customer1_private.pem
+
+chmod 600 customer2/customer2_private.pem
+
+chmod 600 customer3/customer3_private.pem
+
+# Private keys must not be shared with anyone.
+
+
+# ========================================================
+# STEP 8: EXCHANGE PUBLIC KEYS
+# ========================================================
+
+
+# BANK SHARES ITS PUBLIC KEY WITH ALL THREE CUSTOMERS
+
+cp bank/bank_public.pem customer1/
+
+cp bank/bank_public.pem customer2/
+
+cp bank/bank_public.pem customer3/
+
+
+# CUSTOMERS SHARE THEIR PUBLIC KEYS WITH BANK
+
+cp customer1/customer1_public.pem bank/
+
+cp customer2/customer2_public.pem bank/
+
+cp customer3/customer3_public.pem bank/
+
+
+# VERIFY PUBLIC KEY EXCHANGE
+
+ls -l bank/
+
+ls -l customer1/
+
+ls -l customer2/
+
+ls -l customer3/
+
+# IMPORTANT:
+# Share ONLY public keys.
+# Never share private keys.
+# In a real system, verify public key authenticity.
+
+
+# ========================================================
+# PART 1: CUSTOMERS SEND SECURE MESSAGES TO BANK
+# ========================================================
+
+
+# ========================================================
+# STEP 9: CUSTOMER 1 SENDS MESSAGE TO BANK
+# ========================================================
+
+cd ~/assignment2/customer1
+
+
+# CREATE MESSAGE
+
+vim message1.txt
+
+# Press i and type:
+
+Dear Bank, please provide my account balance.
+
+# CHANGE IN EXAM:
+# Change message according to question.
+
+# Press Esc -> :wq -> Enter.
+
+cat message1.txt
+
+
+# ENCRYPT USING BANK PUBLIC KEY
+
+openssl pkeyutl -encrypt -pubin -inkey bank_public.pem -in message1.txt -out message1_encrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VIEW ENCRYPTED MESSAGE
+
+xxd message1_encrypted.txt
+
+
+# SEND ENCRYPTED MESSAGE TO BANK
+
+cp message1_encrypted.txt ../bank/
+
+
+# BANK RECEIVES AND DECRYPTS MESSAGE
+
+cd ../bank
+
+openssl pkeyutl -decrypt -inkey bank_private.pem -in message1_encrypted.txt -out message1_decrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VERIFY DECRYPTED MESSAGE
+
+cat message1_decrypted.txt
+
+# Expected Output:
+# Dear Bank, please provide my account balance.
+
+diff ../customer1/message1.txt message1_decrypted.txt
+
+# No output means both files are identical.
+
+
+# ========================================================
+# STEP 10: CUSTOMER 2 SENDS MESSAGE TO BANK
+# ========================================================
+
+cd ~/assignment2/customer2
+
+
+# CREATE MESSAGE
+
+vim message2.txt
+
+# Press i and type:
+
+Dear Bank, I want to deposit Rs 5000.
+
+# CHANGE IN EXAM:
+# Change message according to question.
+
+# Press Esc -> :wq -> Enter.
+
+cat message2.txt
+
+
+# ENCRYPT USING BANK PUBLIC KEY
+
+openssl pkeyutl -encrypt -pubin -inkey bank_public.pem -in message2.txt -out message2_encrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VIEW ENCRYPTED MESSAGE
+
+xxd message2_encrypted.txt
+
+
+# SEND ENCRYPTED MESSAGE TO BANK
+
+cp message2_encrypted.txt ../bank/
+
+
+# BANK RECEIVES AND DECRYPTS MESSAGE
+
+cd ../bank
+
+openssl pkeyutl -decrypt -inkey bank_private.pem -in message2_encrypted.txt -out message2_decrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VERIFY DECRYPTED MESSAGE
+
+cat message2_decrypted.txt
+
+# Expected Output:
+# Dear Bank, I want to deposit Rs 5000.
+
+diff ../customer2/message2.txt message2_decrypted.txt
+
+
+# ========================================================
+# STEP 11: CUSTOMER 3 SENDS MESSAGE TO BANK
+# ========================================================
+
+cd ~/assignment2/customer3
+
+
+# CREATE MESSAGE
+
+vim message3.txt
+
+# Press i and type:
+
+Dear Bank, I want to withdraw Rs 2000.
+
+# CHANGE IN EXAM:
+# Change message according to question.
+
+# Press Esc -> :wq -> Enter.
+
+cat message3.txt
+
+
+# ENCRYPT USING BANK PUBLIC KEY
+
+openssl pkeyutl -encrypt -pubin -inkey bank_public.pem -in message3.txt -out message3_encrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VIEW ENCRYPTED MESSAGE
+
+xxd message3_encrypted.txt
+
+
+# SEND ENCRYPTED MESSAGE TO BANK
+
+cp message3_encrypted.txt ../bank/
+
+
+# BANK RECEIVES AND DECRYPTS MESSAGE
+
+cd ../bank
+
+openssl pkeyutl -decrypt -inkey bank_private.pem -in message3_encrypted.txt -out message3_decrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VERIFY DECRYPTED MESSAGE
+
+cat message3_decrypted.txt
+
+# Expected Output:
+# Dear Bank, I want to withdraw Rs 2000.
+
+diff ../customer3/message3.txt message3_decrypted.txt
+
+
+# ========================================================
+# PART 2: BANK SENDS SECURE RESPONSES TO CUSTOMERS
+# ========================================================
+
+
+# ========================================================
+# STEP 12: BANK SENDS RESPONSE TO CUSTOMER 1
+# ========================================================
+
+cd ~/assignment2/bank
+
+
+# CREATE RESPONSE MESSAGE
+
+vim response1.txt
+
+# Press i and type:
+
+Dear Customer 1, your account balance is Rs 25000.
+
+# CHANGE IN EXAM:
+# Change response message according to question.
+
+# Press Esc -> :wq -> Enter.
+
+cat response1.txt
+
+
+# ENCRYPT USING CUSTOMER 1 PUBLIC KEY
+
+openssl pkeyutl -encrypt -pubin -inkey customer1_public.pem -in response1.txt -out response1_encrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VIEW ENCRYPTED RESPONSE
+
+xxd response1_encrypted.txt
+
+
+# SEND ENCRYPTED RESPONSE TO CUSTOMER 1
+
+cp response1_encrypted.txt ../customer1/
+
+
+# CUSTOMER 1 RECEIVES AND DECRYPTS RESPONSE
+
+cd ../customer1
+
+openssl pkeyutl -decrypt -inkey customer1_private.pem -in response1_encrypted.txt -out response1_decrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VERIFY DECRYPTED RESPONSE
+
+cat response1_decrypted.txt
+
+# Expected Output:
+# Dear Customer 1, your account balance is Rs 25000.
+
+diff ../bank/response1.txt response1_decrypted.txt
+
+
+# ========================================================
+# STEP 13: BANK SENDS RESPONSE TO CUSTOMER 2
+# ========================================================
+
+cd ~/assignment2/bank
+
+
+# CREATE RESPONSE MESSAGE
+
+vim response2.txt
+
+# Press i and type:
+
+Dear Customer 2, your deposit of Rs 5000 is successful.
+
+# CHANGE IN EXAM:
+# Change response message according to question.
+
+# Press Esc -> :wq -> Enter.
+
+cat response2.txt
+
+
+# ENCRYPT USING CUSTOMER 2 PUBLIC KEY
+
+openssl pkeyutl -encrypt -pubin -inkey customer2_public.pem -in response2.txt -out response2_encrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VIEW ENCRYPTED RESPONSE
+
+xxd response2_encrypted.txt
+
+
+# SEND ENCRYPTED RESPONSE TO CUSTOMER 2
+
+cp response2_encrypted.txt ../customer2/
+
+
+# CUSTOMER 2 RECEIVES AND DECRYPTS RESPONSE
+
+cd ../customer2
+
+openssl pkeyutl -decrypt -inkey customer2_private.pem -in response2_encrypted.txt -out response2_decrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VERIFY DECRYPTED RESPONSE
+
+cat response2_decrypted.txt
+
+# Expected Output:
+# Dear Customer 2, your deposit of Rs 5000 is successful.
+
+diff ../bank/response2.txt response2_decrypted.txt
+
+
+# ========================================================
+# STEP 14: BANK SENDS RESPONSE TO CUSTOMER 3
+# ========================================================
+
+cd ~/assignment2/bank
+
+
+# CREATE RESPONSE MESSAGE
+
+vim response3.txt
+
+# Press i and type:
+
+Dear Customer 3, your withdrawal of Rs 2000 is successful.
+
+# CHANGE IN EXAM:
+# Change response message according to question.
+
+# Press Esc -> :wq -> Enter.
+
+cat response3.txt
+
+
+# ENCRYPT USING CUSTOMER 3 PUBLIC KEY
+
+openssl pkeyutl -encrypt -pubin -inkey customer3_public.pem -in response3.txt -out response3_encrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VIEW ENCRYPTED RESPONSE
+
+xxd response3_encrypted.txt
+
+
+# SEND ENCRYPTED RESPONSE TO CUSTOMER 3
+
+cp response3_encrypted.txt ../customer3/
+
+
+# CUSTOMER 3 RECEIVES AND DECRYPTS RESPONSE
+
+cd ../customer3
+
+openssl pkeyutl -decrypt -inkey customer3_private.pem -in response3_encrypted.txt -out response3_decrypted.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+
+# VERIFY DECRYPTED RESPONSE
+
+cat response3_decrypted.txt
+
+# Expected Output:
+# Dear Customer 3, your withdrawal of Rs 2000 is successful.
+
+diff ../bank/response3.txt response3_decrypted.txt
+
+
+# ========================================================
+# STEP 15: OPTIONAL - TEST USING WRONG PRIVATE KEY
+# ========================================================
+
+# Customer 2 attempts to decrypt a response
+# intended only for Customer 1.
+
+cd ~/assignment2
+
+openssl pkeyutl -decrypt -inkey customer2/customer2_private.pem -in bank/response1_encrypted.txt -out wrong_decryption.txt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+# Expected Output:
+# Public Key operation error
+# OAEP decoding error
+
+# WHY?
+# The response was encrypted using Customer 1 public key.
+# Therefore, Customer 2 private key cannot decrypt it.
+
+
+# ========================================================
+# STEP 16: FINAL VERIFICATION
+# ========================================================
+
+cd ~/assignment2
+
+
+# DISPLAY ALL GENERATED FILES
+
+ls -R
+
+
+# DISPLAY MESSAGES RECEIVED BY BANK
+
+cat bank/message1_decrypted.txt
+
+cat bank/message2_decrypted.txt
+
+cat bank/message3_decrypted.txt
+
+
+# DISPLAY RESPONSES RECEIVED BY CUSTOMERS
+
+cat customer1/response1_decrypted.txt
+
+cat customer2/response2_decrypted.txt
+
+cat customer3/response3_decrypted.txt
+
+
+# ========================================================
+# EXPECTED FINAL OUTPUT
+# ========================================================
+
+# BANK RECEIVES:
+
+# Dear Bank, please provide my account balance.
+# Dear Bank, I want to deposit Rs 5000.
+# Dear Bank, I want to withdraw Rs 2000.
+
+# CUSTOMERS RECEIVE:
+
+# Dear Customer 1, your account balance is Rs 25000.
+# Dear Customer 2, your deposit of Rs 5000 is successful.
+# Dear Customer 3, your withdrawal of Rs 2000 is successful.
+
+
+# ========================================================
+# IMPORTANT POINTS FOR VIVA
+# ========================================================
+
+# Algorithm: RSA
+
+# Key Size: 2048 bits
+
+# Number of Participants: 4
+
+# Total Private Keys: 4
+
+# Total Public Keys: 4
+
+# Total Original Keys: 8
+
+# Encryption: Receiver's Public Key
+
+# Decryption: Receiver's Private Key
+
+# Public keys can be shared.
+
+# Private keys must be kept secret.
+
+# Asymmetric encryption provides confidentiality.
+
+# Encryption alone does not prove sender identity.
+# Digital signatures are needed for sender authentication.
+
+# RSA-OAEP is suitable for short messages.
+# Large files require hybrid encryption.
+
+
+# ========================================================
+# ASSIGNMENT 2 COMPLETED SUCCESSFULLY
+# ========================================================
