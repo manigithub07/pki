@@ -1,0 +1,171 @@
+##############################################
+# LAB: SSH KEY-BASED AUTHENTICATION
+# Test-1 = Client, Test-2 = Server
+##############################################
+
+
+##############################################
+# PART A: TEST-2 (SERVER)
+##############################################
+
+# 1. Update the package list and install the SSH server
+
+# Refresh the package list
+sudo apt update
+
+# Install the SSH server; -y auto-confirms
+sudo apt install openssh-server -y
+
+# 2. Find the server IP and username (you need these on Test-1)
+
+# Prints the server IP address
+hostname -I
+
+# Prints the server username
+whoami
+
+# 3. Edit the SSH server config using vim
+sudo vim /etc/ssh/sshd_config
+
+# In vim:
+#   Press /PermitRootLogin and Enter to search for the line
+#   Press i to enter insert mode
+#   Make sure these three lines exist and are NOT commented out (no # at the start):
+#       PermitRootLogin no
+#       PasswordAuthentication yes
+#       PubkeyAuthentication yes
+#   Press Esc, then type :wq and press Enter to save and quit
+
+# 4. Check that the settings were saved
+
+# Prints only the active (uncommented) lines so you can confirm them
+grep -E "^(PermitRootLogin|PasswordAuthentication|PubkeyAuthentication)" /etc/ssh/sshd_config
+
+# 5. Restart the SSH server so it reads the new settings
+
+# On Ubuntu the service is "ssh" (sshd also works)
+sudo systemctl restart ssh
+
+# Should say active (running); press q to exit
+sudo systemctl status ssh
+
+# 6. Allow SSH traffic (port 22) in the firewall
+
+# -A INPUT appends a rule for incoming traffic
+# -p tcp --dport 22 matches SSH
+# -j ACCEPT allows it
+sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+
+
+##############################################
+# PART B: TEST-1 (CLIENT)
+##############################################
+
+# 7. Test a normal password login to the server
+
+# e.g. ssh atul@192.168.0.109
+# Type "yes" at the fingerprint question, then enter the server password
+ssh username@server_ip
+
+# Shows the server's IP, confirming you are on Test-2
+ip addr
+
+# Returns to Test-1
+exit
+
+# 8. Generate the key pair on Test-1
+
+# -t rsa chooses the RSA key type
+# Press Enter for the default file location (~/.ssh/id_rsa)
+# Press Enter twice for no passphrase (or set one)
+ssh-keygen -t rsa
+
+# Should show id_rsa (private key) and id_rsa.pub (public key)
+ls ~/.ssh/
+
+# 9. Copy the public key to the server
+
+# Appends your public key to ~/.ssh/authorized_keys on Test-2
+# Enter the Test-2 password when asked
+ssh-copy-id username@server_ip
+
+
+##############################################
+# PART C: TEST-2 (SERVER) - VERIFY THE KEY
+##############################################
+
+# 10. Check that the key arrived
+
+# Should list authorized_keys
+ls ~/.ssh/
+
+# Should show your public key (starts with ssh-rsa)
+cat ~/.ssh/authorized_keys
+
+# If ssh-copy-id did not work, copy it manually.
+# On Test-1, run: cat ~/.ssh/id_rsa.pub  (copy the whole output line)
+# On Test-2, run the following:
+
+# Create the folder if it does not exist
+mkdir -p ~/.ssh
+
+# Only you can enter the folder
+chmod 700 ~/.ssh
+
+# Press i, paste the key line, Esc, :wq, Enter
+vim ~/.ssh/authorized_keys
+
+# Only you can read and write the file
+chmod 600 ~/.ssh/authorized_keys
+
+
+##############################################
+# PART D: TEST-1 - TEST KEY LOGIN FIRST
+##############################################
+
+# 11. Before turning passwords off, confirm key login works
+
+# It should log in WITHOUT asking for the server password
+ssh username@server_ip
+
+exit
+
+
+##############################################
+# PART E: TEST-2 (SERVER) - DISABLE PASSWORD LOGIN
+##############################################
+
+# 12. Edit the config again with vim
+sudo vim /etc/ssh/sshd_config
+
+# In vim:
+#   Find the line  PasswordAuthentication yes
+#   Press i and change it to:
+#       PasswordAuthentication no
+#   Make sure this stays as it is:
+#       PubkeyAuthentication yes
+#   Press Esc, then type :wq and press Enter
+
+# On newer Ubuntu, a file in /etc/ssh/sshd_config.d/ can override the setting. Check:
+# Every active line should say "no". If one says "yes", edit that file with sudo vim too.
+sudo grep -r "PasswordAuthentication" /etc/ssh/sshd_config /etc/ssh/sshd_config.d/
+
+# 13. Restart SSH to apply the change
+sudo systemctl restart ssh
+
+
+##############################################
+# PART F: TEST-1 - FINAL TEST
+##############################################
+
+# 14. Connect again
+# EXPECTED: logs in without a password prompt
+ssh username@server_ip
+
+# 15. Optional proof that password login is now blocked
+# EXPECTED: "Permission denied (publickey)"
+ssh -o PubkeyAuthentication=no username@server_ip
+
+##############################################
+# LAB COMPLETED
+##############################################
