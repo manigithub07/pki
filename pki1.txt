@@ -1,35 +1,11 @@
-# ========================================================
-# EXPERIMENT 2 - SECURE A WEBSITE USING XCA
-# ========================================================
-# Platform: VMware Ubuntu
-# Domain: www.prn-023.com
-# IP Address: 192.168.38.133
-# Username: mani
-# Root CA: RootCA
-# Sub CA: SubCA
-# ========================================================
-
-# CHANGE IN EXAM:
-# Replace www.prn-023.com with given website.
-# Replace prn-023.com with given domain.
-# Replace 192.168.38.133 with actual Ubuntu IP.
-# Replace mani with actual Ubuntu username.
-# Replace RootCA with given Root CA name.
-# Replace SubCA with given Sub CA name.
-# Replace prn023 in filenames if required.
-
 
 # ========================================================
 # STEP 1: INSTALL APACHE
 # ========================================================
 
 sudo apt update
-
+sudo apt install openssl apache2 bind9 dnsutils openssh-server vim curl -y
 sudo apt-get install apache2 -y
-
-ps axo user,group,comm | grep -E 'apache2|httpd'
-
-
 # ========================================================
 # STEP 2: INSTALL DNS
 # ========================================================
@@ -43,78 +19,27 @@ hostname -I
 whoami
 
 echo $HOME
-
-# hostname -I gives Ubuntu IP address.
-# whoami gives Ubuntu username.
-# Note down both values.
-
-
-# ========================================================
+================================
 # STEP 3: CREATE DNS FORWARD ZONE
 # ========================================================
 
-
-# PART A: CONFIGURE NAMED.CONF.OPTIONS
-
 sudo vim /etc/bind/named.conf.options
 
-# Press Esc and type ggdG to delete existing content.
-# Press i and paste the following configuration.
-# CHANGE IN EXAM: Replace IP with actual Ubuntu IP.
-
 options {
-    directory "/var/cache/bind";
-
-    forwarders {
-        192.168.38.133;
-    };
-
-    dnssec-validation auto;
-
-    listen-on { any; };
-
-    listen-on-v6 { any; };
-
-    recursion no;
+        directory "/var/cache/bind";
+        forwarders { 8.8.8.8; };  try this not working means try with ur ip
+        dnssec-validation auto;
+        listen-on-v6 { any; };
 };
 
-# Press Esc -> :wq -> Enter.
-
-
-# PART B: CONFIGURE NAMED.CONF.LOCAL
-
 sudo vim /etc/bind/named.conf.local
-
-# Press G to go to the end of the file.
-# Press o to insert a new line.
-# Paste the following:
-
-# CHANGE IN EXAM:
-# Replace prn-023.com with given domain.
-# Change zone filename according to domain.
-# Do not add duplicate zones.
 
 zone "prn-023.com" {
     type master;
     file "/etc/bind/db.prn-023.com";
 };
 
-# Press Esc -> :wq -> Enter.
-
-
-# PART C: CREATE DNS ZONE FILE
-
-# CHANGE IN EXAM: Replace prn-023.com with given domain.
-
 sudo vim /etc/bind/db.prn-023.com
-
-# Press i and paste the following.
-# If existing content is present, delete using ggdG first.
-
-# CHANGE IN EXAM:
-# Replace all domain names.
-# Replace all THREE IP addresses.
-# Do not remove trailing dots from domain names.
 
 $TTL 604800
 @ IN SOA ns.prn-023.com. root.prn-023.com. (
@@ -129,9 +54,6 @@ $TTL 604800
 ns   IN A  192.168.38.133
 www  IN A  192.168.38.133
 
-# Press Esc -> :wq -> Enter.
-
-
 # ========================================================
 # STEP 4: RESTART DNS
 # ========================================================
@@ -139,8 +61,6 @@ www  IN A  192.168.38.133
 sudo named-checkconf
 
 # No output means configuration is correct.
-
-# CHANGE IN EXAM: Replace domain and zone filename.
 
 sudo named-checkzone prn-023.com /etc/bind/db.prn-023.com
 
@@ -152,228 +72,23 @@ sudo systemctl restart bind9.service
 
 sudo systemctl status bind9.service
 
-# Expected: active (running).
-# Press q to exit.
-
 # If bind9.service is not available, use:
 
 # sudo systemctl restart named
 # sudo systemctl status named
-
-
-# VERIFY DNS
-
-# CHANGE IN EXAM: Replace website name.
-# Keep 127.0.0.1 unchanged.
-
-nslookup www.prn-023.com 127.0.0.1
-
-# CHANGE IN EXAM: Replace website name and Ubuntu IP.
-
-nslookup www.prn-023.com 192.168.38.133
-
-# Expected Output:
-# Name: www.prn-023.com
-# Address: 192.168.38.133
-
-
 # ========================================================
-# STEP 5: INSTALL SSH AND XCA
+# STEP 5: INSTALL XCA
 # ========================================================
-
-sudo apt install ssh -y
 
 sudo apt install xca -y
 
-sudo apt install openssl curl -y
-
-sudo systemctl enable --now ssh
-
-# CHANGE IN EXAM: Change folder name if required.
-
 mkdir -p ~/prn023
 
-xca &
-
-
-# CREATE XCA DATABASE
-
-# File -> New Database
-
-# Save database as:
-
-# /home/mani/prn023/prn023.xdb
-
-# CHANGE IN EXAM:
-# Replace mani with actual Ubuntu username.
-# Replace prn023 if folder or database name is different.
-
-# Enter database password.
-# Confirm password.
-# Click OK.
-
-
-# ========================================================
-# STEP 6: CREATE ROOT CA CERTIFICATE
-# ========================================================
-
-# Certificates tab -> New Certificate
-
-
-# ---------------- SOURCE TAB ----------------
-
-# Select Create a self-signed certificate.
-
-# Signature algorithm: SHA256
-
-# Template: CA
-
-# Click Apply all.
-
-
-# ---------------- SUBJECT TAB ----------------
-
-# Internal Name: RootCA
-# Country: IN
-# State: MH
-# Locality: Pune
-# Organization: CDAC
-# Organizational Unit: ACTS
-# Common Name: RootCA
-
-# CHANGE IN EXAM:
-# Replace RootCA with given Root CA name.
-# Change other details if specified.
-
-# Click Generate a new key.
-
-# Name: RootCA
-# Key Type: RSA
-# Key Size: 2048 bits
-
-# CHANGE IN EXAM:
-# Change key name and key size if specified.
-
-# Click Create.
-
-
-# ---------------- EXTENSIONS TAB ----------------
-
-# Type: Certification Authority
-
-# Critical: Checked
-
-# Path length: Unrestricted
-
-# Validity: 10 years
-
-# Subject Key Identifier: Checked
-
-# CHANGE IN EXAM:
-# Change validity and path length if specified.
-
-
-# ---------------- KEY USAGE TAB ----------------
-
-# Select:
-
-# Certificate Sign
-# CRL Sign
-
-# Mark Key Usage as Critical.
-
-# Extended Key Usage: Leave empty.
-
-# Click OK.
-
-# Root CA certificate is created.
-
-
-# ========================================================
-# STEP 7: CREATE SUB CA CERTIFICATE
-# ========================================================
-
-# Certificates tab -> New Certificate
-
-
-# ---------------- SOURCE TAB ----------------
-
-# Select Use this certificate for signing.
-
-# Signing Certificate: RootCA
-
-# Signature algorithm: SHA256
-
-# Template: CA
-
-# Click Apply all.
-
-# CHANGE IN EXAM:
-# Select actual Root CA certificate.
-
-
-# ---------------- SUBJECT TAB ----------------
-
-# Internal Name: SubCA
-# Country: IN
-# State: MH
-# Locality: Pune
-# Organization: CDAC
-# Organizational Unit: ACTS
-# Common Name: SubCA
-
-# CHANGE IN EXAM:
-# Replace SubCA with given Sub CA name.
-
-# Click Generate a new key.
-
-# Name: SubCA
-# Key Type: RSA
-# Key Size: 2048 bits
-
-# Click Create.
-
-
-# ---------------- EXTENSIONS TAB ----------------
-
-# Type: Certification Authority
-
-# Critical: Checked
-
-# Path length: 0
-
-# Validity: 5 years
-
-# Subject Key Identifier: Checked
-
-# Authority Key Identifier: Checked
-
-# CHANGE IN EXAM:
-# Change validity if specified.
-
-
-# ---------------- KEY USAGE TAB ----------------
-
-# Select:
-
-# Certificate Sign
-# CRL Sign
-
-# Mark Key Usage as Critical.
-
-# Extended Key Usage: Leave empty.
-
-# Click OK.
-
-# Sub CA certificate is created.
-
-
+goto xca and create root and subca as always below is the last certification creation
 # ========================================================
 # STEP 8: CREATE WEBSITE CERTIFICATE
 # ========================================================
-
 # Certificates tab -> New Certificate
-
 
 # ---------------- SOURCE TAB ----------------
 
@@ -615,22 +330,7 @@ sudo vim /var/www/prn023/index.html
 # ========================================================
 # STEP 12: CONFIGURE VIRTUAL HOSTING
 # ========================================================
-
-# CHANGE IN EXAM:
-# Change configuration filename if required.
-
 sudo vim /etc/apache2/sites-available/prn023-ssl.conf
-
-# Press i and paste the following configuration.
-
-# CHANGE IN EXAM:
-# ServerName: Given website.
-# ServerAlias: Given domain.
-# DocumentRoot: Website directory.
-# Replace mani with actual username.
-# Replace prn023 with actual directory name.
-# Replace certificate and private key filenames.
-# Replace RootCA.crt with actual Root CA filename.
 
 <VirtualHost *:443>
 
@@ -649,9 +349,6 @@ sudo vim /etc/apache2/sites-available/prn023-ssl.conf
     SSLCACertificateFile /home/mani/prn023/RootCA.crt
 
 </VirtualHost>
-
-# Press Esc -> :wq -> Enter.
-
 
 # ========================================================
 # STEP 13: ENABLE SSL AND RESTART APACHE
@@ -677,91 +374,24 @@ sudo systemctl restart apache2
 
 sudo systemctl status apache2
 
-# Expected: active (running).
-# Press q to exit.
-
-
 # CHECK HTTPS PORT
 
 sudo ss -tlnp | grep :443
 
 # Expected: Apache listening on port 443.
 
-
 # ========================================================
 # STEP 14: TRANSFER ROOT CA TO WINDOWS
 # ========================================================
 
-# First verify SSH is running in Ubuntu.
-
-sudo systemctl enable --now ssh
-
-sudo systemctl status ssh
-
-# Press q to exit.
-
-
-# NOW OPEN WINDOWS CMD.
-
-# Do not execute the following command in Ubuntu.
-
-# CHANGE IN EXAM:
-# Replace mani with actual Ubuntu username.
-# Replace IP address with Ubuntu IP.
-# Replace folder and Root CA filename if required.
+DO WINSCP AND COPY THE RootCA.crt to base machine and to that cert manager
 
 scp mani@192.168.38.133:/home/mani/prn023/RootCA.crt prn023-RootCA.crt
-
-# Verify SSH host fingerprint if prompted.
-# Type yes if fingerprint matches.
-# Enter Ubuntu password.
-
-# Root CA certificate will be copied to Windows.
-
-# Check current Windows CMD directory:
-
-cd
-
-# Check copied certificate:
-
-dir prn023-RootCA.crt
-
 
 # ========================================================
 # STEP 15: IMPORT ROOT CA CERTIFICATE IN WINDOWS
 # ========================================================
-
-# Press Windows + R.
-
-# Type:
-
-certmgr.msc
-
-# Press Enter.
-
-# Trusted Root Certification Authorities
-# Expand the folder.
-# Right-click Certificates.
-# All Tasks -> Import
-# Click Next.
-# Click Browse.
-# Select prn023-RootCA.crt
-
-# CHANGE IN EXAM:
-# Select actual exported Root CA certificate.
-
-# Click Next.
-# Select Trusted Root Certification Authorities.
-# Click Next.
-# Click Finish.
-
-# Confirm warning only for your own lab CA.
-
-# Expected:
-# The import was successful.
-
-
-# ========================================================
+==========================================
 # STEP 16: EDIT WINDOWS HOSTS FILE
 # ========================================================
 
@@ -772,23 +402,7 @@ certmgr.msc
 # Open the following file:
 
 # C:\Windows\System32\drivers\etc\hosts
-
-# Select All Files instead of Text Documents.
-
-# Add the following two lines at the bottom.
-
-# CHANGE IN EXAM:
-# Replace BOTH IP addresses with actual Ubuntu IP.
-# Replace website name and domain.
-
-192.168.38.133 www.prn-023.com
-192.168.38.133 prn-023.com
-
-# Replace old entries if the same domain already exists.
-
-# Press Ctrl + S to save.
-
-
+=
 # ========================================================
 # STEP 17: VERIFY IN WINDOWS CMD
 # ========================================================
@@ -796,16 +410,7 @@ certmgr.msc
 # Open Windows Command Prompt.
 
 ipconfig /flushdns
-
-# CHANGE IN EXAM: Replace website name.
-
 ping www.prn-023.com
-
-# Expected:
-# Pinging www.prn-023.com [192.168.38.133]
-
-# CHANGE IN EXAM:
-# Replace website name and Ubuntu IP.
 
 nslookup www.prn-023.com 192.168.38.133
 
@@ -814,69 +419,4 @@ nslookup www.prn-023.com 192.168.38.133
 # Address: 192.168.38.133
 
 
-# ========================================================
-# STEP 18: VERIFY HTTPS USING UBUNTU CURL
-# ========================================================
-
-# Open Ubuntu terminal.
-
-# CHANGE IN EXAM:
-# Replace RootCA.crt with actual Root CA name.
-# Replace prn023 with actual directory name.
-# Replace BOTH website names.
-# Replace IP address with actual Ubuntu IP.
-
 curl --cacert ~/prn023/RootCA.crt --resolve www.prn-023.com:443:192.168.38.133 https://www.prn-023.com
-
-# Expected Output:
-
-# <html>
-# <body>
-# <h1>Welcome to www.prn-023.com</h1>
-# <h2>Successfully secured using XCA</h2>
-# </body>
-# </html>
-
-# No SSL certificate errors.
-
-
-# ========================================================
-# STEP 19: OPEN WEBSITE IN WINDOWS CHROME
-# ========================================================
-
-# Open Google Chrome or Microsoft Edge.
-
-# CHANGE IN EXAM: Enter given website using HTTPS.
-
-https://www.prn-023.com
-
-# Expected webpage:
-
-# Welcome to www.prn-023.com
-# Successfully secured using XCA
-
-# Click site information icon near address bar.
-
-# Expected:
-# Connection is secure.
-# Certificate is valid.
-
-
-# ========================================================
-# FINAL CERTIFICATE HIERARCHY
-# ========================================================
-
-# RootCA
-#    |
-#    +--- SubCA
-#             |
-#             +--- www.prn-023.com
-
-
-# ========================================================
-# EXPERIMENT COMPLETED SUCCESSFULLY
-# ========================================================
-
-# After the exam:
-# Remove lab Root CA from Windows certificate store.
-# Remove corresponding Windows hosts file entries.
