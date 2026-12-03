@@ -1,28 +1,12 @@
-
-# ========================================================
-# STEP 1: INSTALL APACHE
-# ========================================================
-
 sudo apt update
 sudo apt install openssl apache2 bind9 dnsutils openssh-server vim curl -y
 sudo apt-get install apache2 -y
-# ========================================================
-# STEP 2: INSTALL DNS
-# ========================================================
-
 sudo apt install bind9 -y
-
 sudo apt install dnsutils -y
-
 hostname -I
-
 whoami
-
 echo $HOME
 ================================
-# STEP 3: CREATE DNS FORWARD ZONE
-# ========================================================
-
 sudo vim /etc/bind/named.conf.options
 
 options {
@@ -54,10 +38,6 @@ $TTL 604800
 ns   IN A  192.168.38.133
 www  IN A  192.168.38.133
 
-# ========================================================
-# STEP 4: RESTART DNS
-# ========================================================
-
 sudo named-checkconf
 
 # No output means configuration is correct.
@@ -76,9 +56,6 @@ sudo systemctl status bind9.service
 
 # sudo systemctl restart named
 # sudo systemctl status named
-# ========================================================
-# STEP 5: INSTALL XCA
-# ========================================================
 
 sudo apt install xca -y
 
@@ -86,8 +63,7 @@ mkdir -p ~/prn023
 
 goto xca and create root and subca as always below is the last certification creation
 # ========================================================
-# STEP 8: CREATE WEBSITE CERTIFICATE
-# ========================================================
+# CREATE WEBSITE CERTIFICATE
 # Certificates tab -> New Certificate
 
 # ---------------- SOURCE TAB ----------------
@@ -184,28 +160,8 @@ goto xca and create root and subca as always below is the last certification cre
 
 # Website certificate is created.
 
-
-# ========================================================
-# STEP 9: VERIFY CERTIFICATE HIERARCHY
-# ========================================================
-
-# Go to Certificates tab.
-
-# Expand Root CA and Sub CA.
-
-# Expected hierarchy:
-
-# RootCA
-#    |
-#    +--- SubCA
-#             |
-#             +--- www.prn-023.com
-
-
 # ========================================================
 # STEP 10: EXPORT CERTIFICATES AND PRIVATE KEY
-# ========================================================
-
 
 # PART A: EXPORT ROOT CA CERTIFICATE
 
@@ -269,7 +225,6 @@ goto xca and create root and subca as always below is the last certification cre
 
 # DO NOT export Root CA or Sub CA private keys.
 
-
 # CHECK EXPORTED FILES
 
 cd ~/prn023
@@ -299,12 +254,8 @@ openssl x509 -in prn023.pem -noout -ext subjectAltName
 
 # Expected SAN:
 # DNS:www.prn-023.com, DNS:prn-023.com
-
-
 # ========================================================
 # STEP 11: CREATE WEBPAGE
-# ========================================================
-
 # CHANGE IN EXAM:
 # Replace prn023 if directory name is different.
 
@@ -312,24 +263,14 @@ sudo mkdir -p /var/www/prn023
 
 sudo vim /var/www/prn023/index.html
 
-# Press i and paste the following.
-
-# CHANGE IN EXAM:
-# Change website name and HTML content.
-
 <html>
 <body>
 <h1>Welcome to www.prn-023.com</h1>
 <h2>Successfully secured using XCA</h2>
 </body>
 </html>
-
-# Press Esc -> :wq -> Enter.
-
-
 # ========================================================
 # STEP 12: CONFIGURE VIRTUAL HOSTING
-# ========================================================
 sudo vim /etc/apache2/sites-available/prn023-ssl.conf
 
 <VirtualHost *:443>
@@ -349,11 +290,8 @@ sudo vim /etc/apache2/sites-available/prn023-ssl.conf
     SSLCACertificateFile /home/mani/prn023/RootCA.crt
 
 </VirtualHost>
-
 # ========================================================
 # STEP 13: ENABLE SSL AND RESTART APACHE
-# ========================================================
-
 sudo a2enmod ssl
 
 sudo a2enmod socache_shmcb
@@ -382,16 +320,13 @@ sudo ss -tlnp | grep :443
 
 # ========================================================
 # STEP 14: TRANSFER ROOT CA TO WINDOWS
-# ========================================================
-
 DO WINSCP AND COPY THE RootCA.crt to base machine and to that cert manager
 
 scp mani@192.168.38.133:/home/mani/prn023/RootCA.crt prn023-RootCA.crt
 
 # ========================================================
 # STEP 15: IMPORT ROOT CA CERTIFICATE IN WINDOWS
-# ========================================================
-==========================================
+
 # STEP 16: EDIT WINDOWS HOSTS FILE
 # ========================================================
 
@@ -402,21 +337,13 @@ scp mani@192.168.38.133:/home/mani/prn023/RootCA.crt prn023-RootCA.crt
 # Open the following file:
 
 # C:\Windows\System32\drivers\etc\hosts
-=
 # ========================================================
 # STEP 17: VERIFY IN WINDOWS CMD
-# ========================================================
-
-# Open Windows Command Prompt.
-
+Windows Command Prompt.
 ipconfig /flushdns
 ping www.prn-023.com
-
 nslookup www.prn-023.com 192.168.38.133
-
 # Expected:
 # Name: www.prn-023.com
 # Address: 192.168.38.133
-
-
 curl --cacert ~/prn023/RootCA.crt --resolve www.prn-023.com:443:192.168.38.133 https://www.prn-023.com
