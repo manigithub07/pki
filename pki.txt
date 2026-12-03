@@ -1,7 +1,4 @@
-
 # EXPERIMENT: SECURE A WEBSITE USING OPENSSL
-# STEP 1: INSTALL REQUIRED PACKAGES
-
 sudo apt update
 
 sudo apt install openssl apache2 bind9 dnsutils openssh-server vim curl -y
@@ -39,8 +36,6 @@ cd ../rootca
 openssl genrsa -out private/rootCA11.key 2048
 
 ls private/
-
-
 
 # STEP 4: ROOT CA CERTIFICATE
 
@@ -107,8 +102,6 @@ ls private/
 
 # STEP 10: WEBSITE CSR
 
-
-
 openssl req -new -key private/manirajan.key -out csr/manirajan.csr
 
 # Country: IN
@@ -124,7 +117,6 @@ openssl req -new -key private/manirajan.key -out csr/manirajan.csr
 # STEP 11: WEBSITE EXTENSION FILE
 
 vim server_ext.cnf
-
 
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
@@ -159,9 +151,6 @@ openssl verify -CAfile ../rootca/certs/rootCA11.crt -untrusted ../subca/certs/su
 # PART 2: DNS CONFIGURATION USING BIND9
 # ========================================================
 
-
-# STEP 15: CHECK IP ADDRESS
-
 # STEP 16: CREATE DNS FORWARD ZONE
 
 cd /etc/bind
@@ -181,7 +170,6 @@ zone "manirajan.com" {
 
 sudo vim db.manirajan.local
 
-
 $TTL 604800
 @    IN    SOA    manirajan.com. root.manirajan.com. (
                   2
@@ -194,10 +182,6 @@ $TTL 604800
 @    IN    A      YOUR_IP
 ns   IN    A      YOUR_IP
 www  IN    A      YOUR_IP
-
-# Press Esc -> :wq -> Enter
-
-
 
 # STEP 19: CONFIGURE DNS OPTIONS
 
@@ -265,18 +249,7 @@ ls ~/certs-manirajan/
 # CHANGE IN EXAM: Replace manirajan with given website name
 
 sudo mkdir -p /var/www/manirajan
-
-sudo vim /var/www/manirajan/index.html
-<html>
-<head>
-<title>Manirajan Website</title>
-</head>
-<body>
-<h1>Welcome to www.manirajan.com</h1>
-<h2>Website secured using OpenSSL</h2>
-<p>CDAC ACTS Pune - PGCP ITISS</p>
-</body>
-</html>
+ TYPE ANYTHING TO DO DISPLAY
 
 # STEP 25: CREATE SSL VIRTUAL HOST
 
@@ -339,57 +312,26 @@ curl --cacert ~/certs-manirajan/rootCA11.crt --resolve www.manirajan.com:443:YOU
 
 # STEP 32: OPEN WINSCP IN WINDOWS
 
-# Open the following directory in WinSCP:
+ Open the following directory in WinSCP:
 
-# /home/mani/certs-manirajan/
-
-# CHANGE IN EXAM:
-# Replace mani with actual username
-# Replace certs-manirajan if directory name changed
-
-# Copy the following TWO certificates to Windows:
-
-# rootCA11.crt
-# subCA11.crt
+ /home/mani/certs-manirajan/
 
 # STEP 33: IMPORT ROOT CA CERTIFICATE IN WINDOWS
 
-# Press Windows + R
-
-# Type:
-
 certmgr.msc
 
-# STEP 34: IMPORT SUB CA CERTIFICATE IN WINDOWS
-
+ STEP 34: IMPORT SUB CA CERTIFICATE IN WINDOWS
 
 # STEP 35: CONFIGURE WINDOWS HOSTS FILE
 
 # Open Notepad as Administrator.
-
-# File -> Open
-
-# Open the following file:
-
 # C:\Windows\System32\drivers\etc\hosts
-
-# Select All Files instead of Text Documents.
-
-# Add the following two lines at the bottom:
-
-# CHANGE IN EXAM:
-# Replace YOUR_IP with actual Ubuntu IP
-# Replace www.manirajan.com with given website
-# Replace manirajan.com with given domain
 
 YOUR_IP    www.manirajan.com
 YOUR_IP    manirajan.com
 
 # Save the file using Ctrl + S.
 # STEP 36: VERIFY IN WINDOWS CMD
-
-# Open Command Prompt in Windows.
-# Do not execute these commands in Ubuntu.
 
 ipconfig /flushdns
 
@@ -401,12 +343,3 @@ ping www.manirajan.com
 # Replace website name and IP address
 
 nslookup www.manirajan.com YOUR_IP
-
-# Expected: Website resolves to Ubuntu IP address.
-
-
-
-
-# ========================================================
-# EXPERIMENT COMPLETED SUCCESSFULLY
-# ========================================================
