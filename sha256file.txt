@@ -1,0 +1,7 @@
+echo "Welcome to DITISS" > file1.txt
+openssl dgst -sha256 -out hash1.txt file1.txt 
+cat hash1.txt 
+echo "One more line" >> file1.txt 
+openssl dgst -sha256 -out hash2.txt file1.txt 
+diff hash1.txt hash2.txt 
+sha256sum file1.txt
